@@ -10,6 +10,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
+import android.view.View;
 import android.widget.Button;
 import android.widget.SeekBar;
 import android.widget.Switch;
@@ -108,6 +109,37 @@ public class MainActivity extends Activity {
         tvColorTempValue = findViewById(R.id.tv_color_temp_value);
         tvCurrentMode = findViewById(R.id.tv_current_mode);
         tvLog = findViewById(R.id.tv_log);
+
+        // 亮度 +/- 按钮
+        Button btnBrightnessMinus = findViewById(R.id.btn_brightness_minus);
+        Button btnBrightnessPlus = findViewById(R.id.btn_brightness_plus);
+        setupStepButton(btnBrightnessMinus, seekbarBrightness, tvBrightnessValue, -1, 0, MAX_UI_VALUE,
+                progress -> {
+                    currentBrightness = mapFromUI(progress, MAX_BRIGHTNESS);
+                    writeBrightnessSettings();
+                });
+
+        setupStepButton(btnBrightnessPlus, seekbarBrightness, tvBrightnessValue, 1, 0, MAX_UI_VALUE,
+                progress -> {
+                    currentBrightness = mapFromUI(progress, MAX_BRIGHTNESS);
+                    writeBrightnessSettings();
+                });
+
+        // 色温 +/- 按钮
+        Button btnColorTempMinus = findViewById(R.id.btn_color_temp_minus);
+        Button btnColorTempPlus = findViewById(R.id.btn_color_temp_plus);
+        int maxColorTempUI = MAX_UI_VALUE;
+        setupStepButton(btnColorTempMinus, seekbarColorTemp, tvColorTempValue, -1, 0, maxColorTempUI,
+                progress -> {
+                    currentColorTemp = mapFromUI(progress, getMaxColorTemp());
+                    writeBrightnessSettings();
+                });
+
+        setupStepButton(btnColorTempPlus, seekbarColorTemp, tvColorTempValue, 1, 0, maxColorTempUI,
+                progress -> {
+                    currentColorTemp = mapFromUI(progress, getMaxColorTemp());
+                    writeBrightnessSettings();
+                });
     }
 
     private void initEinkService() {
@@ -245,15 +277,21 @@ public class MainActivity extends Activity {
     // ====== 屏幕模式 ======
 
     private void setScreenMode(int mode, String name) {
-        // 使用 EinkManager sendHwcCmd 设置屏幕模式
-        // cmd=2001 (EINK_CMD_SET_SCREENMODE), params=[mode, 1]
-        boolean success = einkHelper.setScreenMode(mode);
-        if (success) {
-            currentScreenMode = mode;
-            updateScreenModeUI(mode);
-            appendLog("屏幕模式设为: " + name + " (" + mode + ") [sendHwcCmd]");
-        } else {
-            appendLog("设置屏幕模式失败");
+        // 通过 EinkManager sendHwcCmd 设置驱动模式，同时尝试同步 Settings.System
+        isUpdatingFromSettings = true;
+        try {
+            boolean success = einkHelper.setScreenMode(mode);
+            if (success) {
+                currentScreenMode = mode;
+                updateScreenModeUI(mode);
+                appendLog("屏幕模式设为: " + name + " (" + mode + ") [sendHwcCmd]");
+            } else {
+                appendLog("设置屏幕模式失败");
+            }
+        } catch (Exception e) {
+            appendLog("设置屏幕模式异常: " + e.getMessage());
+        } finally {
+            isUpdatingFromSettings = false;
         }
     }
 
@@ -266,6 +304,46 @@ public class MainActivity extends Activity {
             default: modeName = "未知 (" + mode + ")"; break;
         }
         tvCurrentMode.setText("当前模式: " + modeName);
+    }
+
+    // ====== +/- 按钮 ======
+
+    @FunctionalInterface
+    private interface OnStepChanged {
+        void onChanged(int newProgress);
+    }
+
+    /**
+     * 设置 +/- 按钮逻辑：
+     * - 短按：增减 1 格
+     * - 长按 - ：设为 0
+     * - 长按 + ：设为最大值
+     */
+    private void setupStepButton(Button btn, SeekBar seekBar, TextView tvLabel,
+                                 int step, int min, int max, OnStepChanged callback) {
+        // 短按：增减 1
+        btn.setOnClickListener(v -> {
+            int current = seekBar.getProgress();
+            int next = Math.max(min, Math.min(max, current + step));
+            seekBar.setProgress(next);
+            tvLabel.setText(String.valueOf(next));
+            callback.onChanged(next);
+            String name = (step < 0) ? "−" : "+";
+            String logName = (seekBar == seekbarBrightness) ? "亮度" : "色温";
+            appendLog(logName + " " + name + "1 → " + next);
+        });
+
+        // 长按：设为 0 或最大值
+        btn.setOnLongClickListener(v -> {
+            int target = (step < 0) ? min : max;
+            seekBar.setProgress(target);
+            tvLabel.setText(String.valueOf(target));
+            callback.onChanged(target);
+            String logName = (seekBar == seekbarBrightness) ? "亮度" : "色温";
+            String action = (step < 0) ? "设为 0" : "设为最大 " + target;
+            appendLog(logName + " " + action);
+            return true;
+        });
     }
 
     // ====== 工具方法 ======

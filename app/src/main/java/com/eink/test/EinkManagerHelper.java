@@ -1,6 +1,9 @@
 package com.eink.test;
 
+import android.content.ContentResolver;
 import android.content.Context;
+import android.os.Bundle;
+import android.provider.Settings;
 import android.util.Log;
 
 import java.lang.reflect.Method;
@@ -105,9 +108,78 @@ public class EinkManagerHelper {
     /**
      * 设置屏幕模式 - 通过 sendHwcCmd(2001, [mode, 1])
      * cmd=2001 是 EINK_CMD_SET_SCREENMODE
+     * 同时尝试同步到 Settings.System 使快速设置面板更新
      */
     public boolean setScreenMode(int mode) {
-        return sendHwcCmd(2001, new int[]{mode, 1});
+        boolean success = sendHwcCmd(2001, new int[]{mode, 1});
+        if (success) {
+            boolean synced = trySyncScreenMode(mode);
+            Log.d(TAG, "setScreenMode: driver=OK, sync=" + (synced ? "OK" : "FAIL"));
+        }
+        return success;
+    }
+
+    /**
+     * 尝试同步屏幕模式到 Settings.System，使快速设置面板同步显示。
+     * 尝试多种方法，看哪种能绕过 SettingsProvider 的限制。
+     */
+    private boolean trySyncScreenMode(int mode) {
+        if (mContext == null) return false;
+        ContentResolver resolver = mContext.getContentResolver();
+
+        // 方法1: ContentResolver.call() - 不同的代码路径，可能绕过限制
+        try {
+            Bundle args = new Bundle();
+            args.putInt("value", mode);
+            resolver.call(Settings.System.CONTENT_URI, "PUT_int", "eink_screen_mode", args);
+            int readBack = Settings.System.getInt(resolver, "eink_screen_mode", -1);
+            if (readBack == mode) {
+                Log.d(TAG, "trySyncScreenMode: ContentResolver.call() succeeded!");
+                return true;
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "trySyncScreenMode: call() failed: " + e.getMessage());
+        }
+
+        // 方法2: putFloat - 可能绕过类型限制
+        try {
+            Settings.System.putFloat(resolver, "eink_screen_mode", (float) mode);
+            float readBack = Settings.System.getFloat(resolver, "eink_screen_mode", -1f);
+            if (readBack == (float) mode) {
+                Log.d(TAG, "trySyncScreenMode: putFloat succeeded!");
+                return true;
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "trySyncScreenMode: putFloat failed: " + e.getMessage());
+        }
+
+        // 方法3: putString - 可能绕过类型限制
+        try {
+            Settings.System.putString(resolver, "eink_screen_mode", String.valueOf(mode));
+            String readBack = Settings.System.getString(resolver, "eink_screen_mode");
+            if (String.valueOf(mode).equals(readBack)) {
+                Log.d(TAG, "trySyncScreenMode: putString succeeded!");
+                return true;
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "trySyncScreenMode: putString failed: " + e.getMessage());
+        }
+
+        // 方法4: 通过 EinkManager.setSysProperty 设置属性
+        try {
+            Method setSysProperty = mEinkManagerClass.getMethod("setSysProperty", String.class, String.class);
+            setSysProperty.invoke(mEinkManager, "eink_screen_mode", String.valueOf(mode));
+            int readBack = Settings.System.getInt(resolver, "eink_screen_mode", -1);
+            if (readBack == mode) {
+                Log.d(TAG, "trySyncScreenMode: setSysProperty succeeded!");
+                return true;
+            }
+        } catch (Exception e) {
+            Log.d(TAG, "trySyncScreenMode: setSysProperty failed: " + e.getMessage());
+        }
+
+        Log.d(TAG, "trySyncScreenMode: All 4 methods failed");
+        return false;
     }
 
     public String getServiceInfo() {
