@@ -10,11 +10,11 @@ A test tool for the Lenovo SmartPaper / Yoga Paper e-ink tablet, built for debug
 
 ### SmartPaper（海外版）vs YogaPaper（中国版）
 
-| 特性 | SmartPaper（海外版） | YogaPaper（中国版） |
+| | SmartPaper（海外版） | YogaPaper（中国版） |
 |------|---------------------|---------------------|
-| 开发者选项 | ❌ 无法通过多次点击版本号开启 | ❌ 无法通过多次点击版本号开启 |
-| ADB | ✅ 默认开启 | ❌ 默认关闭，无法开启 |
-| 安装第三方应用 | ✅ 无限制 | ❌ 仅限应用商店 |
+| 开发者选项 / Developer options | ❌ 无法通过多次点击版本号开启 / Cannot enable via build number tapping | ❌ 无法通过多次点击版本号开启 / Cannot enable via build number tapping |
+| ADB | ✅ 默认开启 / Enabled by default | ❌ 默认关闭，无法开启 / Disabled, cannot enable |
+| 安装第三方应用 / Install 3rd-party apps | ✅ 无限制 / No restriction | ❌ 仅限应用商店 / App store only |
 
 > **注意：** 本项目在中国版设备上测试，但该设备已通过 **RKDevTool** 刷入海外版固件，因此 ADB 可用。
 >
