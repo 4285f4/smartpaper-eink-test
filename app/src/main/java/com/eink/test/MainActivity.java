@@ -24,14 +24,6 @@ public class MainActivity extends Activity {
 
     private static final String TAG = "EinkTest";
 
-    // EinkManager EPD 模式常量（来自 EinkManager.EinkMode）
-    private static final String EPD_AUTO = "0";
-    private static final String EPD_FULL_GC16 = "2";
-    private static final String EPD_FULL_GL16 = "3";
-    private static final String EPD_PART_GC16 = "7";
-    private static final String EPD_DU = "14";
-    private static final String EPD_A2 = "12";
-
     // 亮度和色温范围
     private static final int MAX_UI_VALUE = 24;
     private static final int MAX_BRIGHTNESS = 99;
@@ -43,7 +35,6 @@ public class MainActivity extends Activity {
     private TextView tvBrightnessValue;
     private TextView tvColorTempValue;
     private TextView tvCurrentMode;
-    private TextView tvCurrentEpdMode;
     private TextView tvLog;
 
     // 服务
@@ -76,7 +67,6 @@ public class MainActivity extends Activity {
         appendLog("App 启动完成");
         appendLog(einkHelper.getServiceInfo());
 
-        // 检查并请求 WRITE_SETTINGS 权限
         requestWriteSettingsPermission();
     }
 
@@ -117,39 +107,38 @@ public class MainActivity extends Activity {
         tvBrightnessValue = findViewById(R.id.tv_brightness_value);
         tvColorTempValue = findViewById(R.id.tv_color_temp_value);
         tvCurrentMode = findViewById(R.id.tv_current_mode);
-        tvCurrentEpdMode = findViewById(R.id.tv_current_epd_mode);
         tvLog = findViewById(R.id.tv_log);
     }
 
     private void initEinkService() {
-        einkHelper = new EinkManagerHelper();
+        einkHelper = new EinkManagerHelper(this);
     }
 
     private void loadCurrentSettings() {
-        ContentResolver resolver = getContentResolver();
+        try {
+            ContentResolver resolver = getContentResolver();
 
-        // 读取当前亮度值
-        float brightnessFloat = Settings.System.getFloat(resolver, "screen_brightness_float", 0f);
-        currentBrightness = Math.round(brightnessFloat * 10000f) / 100;
-        if (currentBrightness > MAX_BRIGHTNESS) currentBrightness = MAX_BRIGHTNESS;
-        int brightnessUI = mapToUI(currentBrightness, MAX_BRIGHTNESS);
-        seekbarBrightness.setProgress(brightnessUI);
-        tvBrightnessValue.setText(String.valueOf(brightnessUI));
+            float brightnessFloat = Settings.System.getFloat(resolver, "screen_brightness_float", 0f);
+            currentBrightness = Math.round(brightnessFloat * 10000f) / 100;
+            if (currentBrightness > MAX_BRIGHTNESS) currentBrightness = MAX_BRIGHTNESS;
+            int brightnessUI = mapToUI(currentBrightness, MAX_BRIGHTNESS);
+            seekbarBrightness.setProgress(brightnessUI);
+            tvBrightnessValue.setText(String.valueOf(brightnessUI));
 
-        // 读取当前色温值
-        int colorTempRaw = Math.round(brightnessFloat * 10000f) % 100;
-        currentColorTemp = colorTempRaw;
-        int colorTempUI = mapToUI(colorTempRaw, getMaxColorTemp());
-        seekbarColorTemp.setProgress(colorTempUI);
-        tvColorTempValue.setText(String.valueOf(colorTempUI));
+            int colorTempRaw = Math.round(brightnessFloat * 10000f) % 100;
+            currentColorTemp = colorTempRaw;
+            int colorTempUI = mapToUI(colorTempRaw, getMaxColorTemp());
+            seekbarColorTemp.setProgress(colorTempUI);
+            tvColorTempValue.setText(String.valueOf(colorTempUI));
 
-        // 读取自动亮度
-        isAutoBrightness = Settings.System.getInt(resolver, "screen_brightness_mode", 0) == 1;
-        switchAutoBrightness.setChecked(isAutoBrightness);
+            isAutoBrightness = Settings.System.getInt(resolver, "screen_brightness_mode", 0) == 1;
+            switchAutoBrightness.setChecked(isAutoBrightness);
 
-        // 读取屏幕模式
-        currentScreenMode = Settings.System.getInt(resolver, "eink_screen_mode", 0);
-        updateScreenModeUI(currentScreenMode);
+            currentScreenMode = Settings.System.getInt(resolver, "eink_screen_mode", 0);
+            updateScreenModeUI(currentScreenMode);
+        } catch (SecurityException e) {
+            appendLog("读取设置失败: " + e.getMessage());
+        }
     }
 
     private void setupListeners() {
@@ -180,11 +169,15 @@ public class MainActivity extends Activity {
         // 自动亮度开关
         switchAutoBrightness.setOnCheckedChangeListener((buttonView, isChecked) -> {
             isAutoBrightness = isChecked;
-            Settings.System.putInt(getContentResolver(), "screen_brightness_mode", isChecked ? 1 : 0);
-            appendLog("自动亮度: " + (isChecked ? "开启" : "关闭"));
+            try {
+                Settings.System.putInt(getContentResolver(), "screen_brightness_mode", isChecked ? 1 : 0);
+                appendLog("自动亮度: " + (isChecked ? "开启" : "关闭"));
+            } catch (Exception e) {
+                appendLog("设置自动亮度失败: " + e.getMessage());
+            }
         });
 
-        // 屏幕模式按钮
+        // 屏幕模式按钮 - 使用 Settings.System（与 QuickSettingManager 方式一致）
         Button btnClear = findViewById(R.id.btn_mode_clear);
         Button btnSmooth = findViewById(R.id.btn_mode_smooth);
         Button btnSpeed = findViewById(R.id.btn_mode_speed);
@@ -197,23 +190,15 @@ public class MainActivity extends Activity {
         Button btnFullRefresh = findViewById(R.id.btn_full_refresh);
         btnFullRefresh.setOnClickListener(v -> {
             boolean success = einkHelper.triggerFullRefresh();
-            appendLog("完全刷新: " + (success ? "成功" : "失败（服务不可用）"));
+            appendLog("完全刷新 (sendOneFullFrame): " + (success ? "成功" : "失败"));
         });
 
-        // screenRefresh 按钮
+        // screenRefresh 按钮 - 使用 (true, 1) 参数
         Button btnScreenRefresh = findViewById(R.id.btn_screen_refresh);
         btnScreenRefresh.setOnClickListener(v -> {
-            boolean success = einkHelper.screenRefresh(true, 0);
-            appendLog("screenRefresh: " + (success ? "成功" : "失败（服务不可用）"));
+            boolean success = einkHelper.screenRefresh(true, 1);
+            appendLog("screenRefresh(true, 1): " + (success ? "成功" : "失败"));
         });
-
-        // EPD 模式按钮
-        findViewById(R.id.btn_epd_gc16).setOnClickListener(v -> setEpdMode(EPD_FULL_GC16, "GC16"));
-        findViewById(R.id.btn_epd_gl16).setOnClickListener(v -> setEpdMode(EPD_FULL_GL16, "GL16"));
-        findViewById(R.id.btn_epd_du).setOnClickListener(v -> setEpdMode(EPD_DU, "DU"));
-        findViewById(R.id.btn_epd_a2).setOnClickListener(v -> setEpdMode(EPD_A2, "A2"));
-        findViewById(R.id.btn_epd_auto).setOnClickListener(v -> setEpdMode(EPD_AUTO, "AUTO"));
-        findViewById(R.id.btn_epd_part_gc16).setOnClickListener(v -> setEpdMode(EPD_PART_GC16, "PART_GC16"));
 
         // 清除日志
         Button btnClearLog = findViewById(R.id.btn_clear_log);
@@ -238,9 +223,6 @@ public class MainActivity extends Activity {
         resolver.registerContentObserver(
                 Settings.System.getUriFor("screen_brightness_mode"),
                 true, settingsObserver);
-        resolver.registerContentObserver(
-                Settings.System.getUriFor("eink_screen_mode"),
-                true, settingsObserver);
     }
 
     @Override
@@ -253,15 +235,10 @@ public class MainActivity extends Activity {
 
     // ====== 亮度/色温写入 ======
 
-    /**
-     * 将当前亮度和色温值写入 Settings.System。
-     * 编码方式：float = (brightness / 100.0f) + (colorTemp / 10000.0f)
-     */
     private void writeBrightnessSettings() {
         isUpdatingFromSettings = true;
         try {
             float value = (currentBrightness / 100.0f) + (currentColorTemp / 10000.0f);
-            // 保留4位小数
             value = Math.round(value * 10000f) / 10000f;
             Settings.System.putFloat(getContentResolver(), "screen_brightness_float", value);
         } catch (SecurityException e) {
@@ -281,8 +258,9 @@ public class MainActivity extends Activity {
             currentScreenMode = mode;
             updateScreenModeUI(mode);
             appendLog("屏幕模式设为: " + name + " (" + mode + ")");
-        } catch (SecurityException e) {
+        } catch (Exception e) {
             appendLog("设置屏幕模式失败: " + e.getMessage());
+            Log.e(TAG, "setScreenMode failed", e);
         } finally {
             isUpdatingFromSettings = false;
         }
@@ -307,18 +285,6 @@ public class MainActivity extends Activity {
         tvCurrentMode.setText("当前模式: " + modeName);
     }
 
-    // ====== EPD 模式 ======
-
-    private void setEpdMode(String modeValue, String name) {
-        boolean success = einkHelper.setProperty("sys.eink.mode", modeValue);
-        if (success) {
-            tvCurrentEpdMode.setText("当前 EPD: " + name + " (" + modeValue + ")");
-            appendLog("EPD 模式设为: " + name + " (" + modeValue + ")");
-        } else {
-            appendLog("EPD 模式设置失败: 服务不可用");
-        }
-    }
-
     // ====== 工具方法 ======
 
     private int mapToUI(int rawValue, int maxValue) {
@@ -336,7 +302,7 @@ public class MainActivity extends Activity {
                     .getField("BRIGHTNESS_COLORTEMP_MAX")
                     .get(null);
         } catch (Exception e) {
-            return 24; // 默认值
+            return 24;
         }
     }
 
@@ -352,12 +318,9 @@ public class MainActivity extends Activity {
         tvLog.setText(logBuilder.toString());
     }
 
-    // ====== SeekBar Listener Helper ======
-
     private static abstract class SimpleSeekBarListener implements SeekBar.OnSeekBarChangeListener {
         @Override
         public void onStartTrackingTouch(SeekBar seekBar) {}
-
         @Override
         public void onStopTrackingTouch(SeekBar seekBar) {}
     }
