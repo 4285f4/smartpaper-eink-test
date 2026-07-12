@@ -21,37 +21,50 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
+ * 墨水屏测试工具的主界面。
  * Main activity for the E-ink Test Tool.
  *
- * Provides controls for:
- *  - Brightness and color-temperature adjustment (SeekBar + step buttons)
- *  - Auto-brightness toggle
- *  - E-ink screen refresh mode switching (Clear / Smooth / Speed)
- *  - Full-screen refresh trigger
- *  - On-screen log viewer
+ * <p>提供以下控制功能：
+ * Provides the following controls:
+ * <ul>
+ *   <li>亮度和色温调节（SeekBar + −/+ 按钮）
+ *       Brightness and color-temperature adjustment</li>
+ *   <li>自动亮度开关 / Auto-brightness toggle</li>
+ *   <li>屏幕刷新模式切换（清晰/流畅/快速）
+ *       E-ink screen refresh mode switching</li>
+ *   <li>完全刷新 / Full-screen refresh trigger</li>
+ *   <li>日志查看器 / On-screen log viewer</li>
+ * </ul>
  *
+ * <p>亮度和色温通过 {@link Settings.System#putFloat} 写入，
+ * 使用联想 QuickSettingManager 相同的编码格式：
  * Brightness/color-temperature are written via {@link Settings.System#putFloat}
- * with the combined encoding used by Lenovo's QuickSettingManager:
- *   float = (brightness / 100.0f) + (colorTemp / 10000.0f)
+ * using the same encoding as Lenovo's QuickSettingManager:
+ * {@code float = (brightness / 100.0f) + (colorTemp / 10000.0f)}
  *
+ * <p>屏幕刷新模式通过反射调用 EinkManager 系统服务的
+ * {@code sendHwcCmd(2001, [mode, 1])} 方法设置。
  * Screen refresh mode is set through the EinkManager system service via
- * reflection ({@code sendHwcCmd(2001, [mode, 1])}). A third-party app
- * cannot write to the restricted {@code eink_screen_mode} setting, so
- * the Quick Settings panel will not stay in sync.
+ * reflection ({@code sendHwcCmd(2001, [mode, 1])}).
+ *
+ * <p><b>注意 / Note：</b>第三方 app 无法写入受限制的 {@code eink_screen_mode}
+ * 设置项，因此系统的快速设置面板不会同步更新。
+ * Third-party apps cannot write to the restricted {@code eink_screen_mode}
+ * setting, so the Quick Settings panel will not stay in sync.
  */
 public class MainActivity extends Activity {
 
     private static final String TAG = "EinkTest";
 
-    // ---------- UI range constants ----------
+    // ========== UI 范围常量 / UI range constants ==========
 
-    /** Max value shown on SeekBars (0‑24). */
+    /** SeekBar 显示的最大值 (0–24) / Max value shown on SeekBars. */
     private static final int MAX_UI_VALUE = 24;
 
-    /** Max raw brightness value accepted by the system (0‑99). */
+    /** 系统接受的最大亮度原始值 (0–99) / Max raw brightness value (0–99). */
     private static final int MAX_BRIGHTNESS = 99;
 
-    // ---------- Views ----------
+    // ========== Views ==========
 
     private SeekBar seekbarBrightness;
     private SeekBar seekbarColorTemp;
@@ -61,41 +74,45 @@ public class MainActivity extends Activity {
     private TextView tvCurrentMode;
     private TextView tvLog;
 
-    // ---------- Helpers / state ----------
+    // ========== 辅助类和状态 / Helpers and state ==========
 
-    /** Reflection-based wrapper around the system EinkManager service. */
+    /** 通过反射访问系统 EinkManager 服务的辅助类 / Reflection-based EinkManager wrapper. */
     private EinkManagerHelper einkHelper;
 
-    /** Current raw brightness (0–99). */
+    /** 当前亮度原始值 (0–99) / Current raw brightness. */
     private int currentBrightness = 0;
 
-    /** Current raw color temperature (0–24). */
+    /** 当前色温原始值 (0–24) / Current raw color temperature. */
     private int currentColorTemp = 0;
 
-    /** Current e-ink screen mode: 0 = Clear, 1 = Smooth, 2 = Speed. */
+    /**
+     * 当前屏幕刷新模式：0 = 清晰, 1 = 流畅, 2 = 快速
+     * Current e-ink screen mode: 0 = Clear, 1 = Smooth, 2 = Speed.
+     */
     private int currentScreenMode = -1;
 
-    /** Whether auto-brightness is enabled. */
+    /** 自动亮度是否开启 / Whether auto-brightness is enabled. */
     private boolean isAutoBrightness = false;
 
     /**
-     * Guard flag to prevent infinite observer loops:
-     * set to {@code true} while we are programmatically writing to
-     * Settings.System so that the ContentObserver ignores the change.
+     * 防止 ContentObserver 无限循环的标志位。
+     * 当程序正在写入 Settings.System 时设为 true，使 Observer 忽略该变更。
+     * Guard flag to prevent infinite observer loops: set to {@code true}
+     * while programmatically writing to Settings.System.
      */
     private boolean isUpdatingFromSettings = false;
 
-    // ---------- Log ----------
+    // ========== 日志 / Log ==========
 
     private final StringBuilder logBuilder = new StringBuilder();
     private final SimpleDateFormat timeFormat =
             new SimpleDateFormat("HH:mm:ss", Locale.getDefault());
 
-    /** Observes brightness / auto-brightness changes from other apps. */
+    /** 监听来自其他 app 的亮度/自动亮度变更 / Observes external brightness changes. */
     private ContentObserver settingsObserver;
 
     // ================================================================
-    //  Lifecycle
+    //  生命周期 / Lifecycle
     // ================================================================
 
     @Override
@@ -123,16 +140,20 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  Permission handling
+    //  权限处理 / Permission handling
     // ================================================================
 
     private static final int REQUEST_WRITE_SETTINGS = 1001;
 
     /**
+     * 检查并请求 WRITE_SETTINGS 权限。
+     * 在 Android 上这是一个特殊权限，不能通过普通的运行时权限流程授予，
+     * 用户必须在系统设置页面手动开启。
+     *
      * Check / request the WRITE_SETTINGS permission.
-     * On Android this is a special permission that cannot be granted
-     * through the normal runtime-permission flow; the user must toggle
-     * it in a system settings screen.
+     * On Android this is a special permission that cannot be granted through
+     * the normal runtime-permission flow; the user must toggle it in a
+     * system settings screen.
      */
     private void requestWriteSettingsPermission() {
         if (Settings.System.canWrite(this)) {
@@ -167,7 +188,7 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  View initialisation
+    //  初始化视图 / View initialisation
     // ================================================================
 
     private void initViews() {
@@ -179,7 +200,7 @@ public class MainActivity extends Activity {
         tvCurrentMode        = findViewById(R.id.tv_current_mode);
         tvLog                = findViewById(R.id.tv_log);
 
-        // Brightness step buttons (− / +)
+        // 亮度 −/+ 按钮 / Brightness step buttons
         Button btnBrightnessMinus = findViewById(R.id.btn_brightness_minus);
         Button btnBrightnessPlus  = findViewById(R.id.btn_brightness_plus);
         setupStepButton(btnBrightnessMinus, seekbarBrightness, tvBrightnessValue,
@@ -193,7 +214,7 @@ public class MainActivity extends Activity {
                     writeBrightnessSettings();
                 });
 
-        // Color-temperature step buttons (− / +)
+        // 色温 −/+ 按钮 / Color-temperature step buttons
         Button btnColorTempMinus = findViewById(R.id.btn_color_temp_minus);
         Button btnColorTempPlus  = findViewById(R.id.btn_color_temp_plus);
         setupStepButton(btnColorTempMinus, seekbarColorTemp, tvColorTempValue,
@@ -213,10 +234,11 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  Load current system settings into the UI
+    //  读取当前系统设置 / Load current system settings
     // ================================================================
 
     /**
+     * 从 Settings.System 读取亮度、色温、自动亮度和屏幕模式，并更新所有控件。
      * Read brightness, color temperature, auto-brightness, and screen mode
      * from {@link Settings.System} and update all controls accordingly.
      */
@@ -224,31 +246,32 @@ public class MainActivity extends Activity {
         try {
             ContentResolver resolver = getContentResolver();
 
-            // screen_brightness_float encodes both brightness and color temp:
+            // screen_brightness_float 同时编码亮度和色温：
             //   float = (brightness / 100) + (colorTemp / 10000)
+            // screen_brightness_float encodes both brightness and color temp
             float brightnessFloat = Settings.System.getFloat(
                     resolver, "screen_brightness_float", 0f);
 
-            // Extract raw brightness (0–99)
+            // 提取亮度原始值 (0–99) / Extract raw brightness (0–99)
             currentBrightness = Math.round(brightnessFloat * 10000f) / 100;
             if (currentBrightness > MAX_BRIGHTNESS) currentBrightness = MAX_BRIGHTNESS;
             int brightnessUI = mapToUI(currentBrightness, MAX_BRIGHTNESS);
             seekbarBrightness.setProgress(brightnessUI);
             tvBrightnessValue.setText(String.valueOf(brightnessUI));
 
-            // Extract raw color temperature (0–24)
+            // 提取色温原始值 (0–24) / Extract raw color temperature (0–24)
             int colorTempRaw = Math.round(brightnessFloat * 10000f) % 100;
             currentColorTemp = colorTempRaw;
             int colorTempUI = mapToUI(colorTempRaw, getMaxColorTemp());
             seekbarColorTemp.setProgress(colorTempUI);
             tvColorTempValue.setText(String.valueOf(colorTempUI));
 
-            // Auto-brightness: 0 = off, 1 = on
+            // 自动亮度：0 = 关闭, 1 = 开启 / Auto-brightness: 0 = off, 1 = on
             isAutoBrightness = Settings.System.getInt(
                     resolver, "screen_brightness_mode", 0) == 1;
             switchAutoBrightness.setChecked(isAutoBrightness);
 
-            // E-ink screen mode
+            // 屏幕刷新模式 / E-ink screen mode
             currentScreenMode = Settings.System.getInt(
                     resolver, "eink_screen_mode", 0);
             updateScreenModeUI(currentScreenMode);
@@ -258,11 +281,11 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  Event listeners
+    //  事件监听器 / Event listeners
     // ================================================================
 
     private void setupListeners() {
-        // --- Brightness SeekBar ---
+        // --- 亮度 SeekBar / Brightness SeekBar ---
         seekbarBrightness.setOnSeekBarChangeListener(new SimpleSeekBarListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -274,7 +297,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        // --- Color-temperature SeekBar ---
+        // --- 色温 SeekBar / Color-temperature SeekBar ---
         seekbarColorTemp.setOnSeekBarChangeListener(new SimpleSeekBarListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -286,7 +309,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        // --- Auto-brightness switch ---
+        // --- 自动亮度开关 / Auto-brightness switch ---
         switchAutoBrightness.setOnCheckedChangeListener((buttonView, isChecked) -> {
             isAutoBrightness = isChecked;
             try {
@@ -300,7 +323,7 @@ public class MainActivity extends Activity {
             }
         });
 
-        // --- Screen mode buttons ---
+        // --- 屏幕模式按钮 / Screen mode buttons ---
         Button btnClear  = findViewById(R.id.btn_mode_clear);
         Button btnSmooth = findViewById(R.id.btn_mode_smooth);
         Button btnSpeed  = findViewById(R.id.btn_mode_speed);
@@ -312,7 +335,7 @@ public class MainActivity extends Activity {
         btnSpeed.setOnClickListener(v ->
                 setScreenMode(2, getString(R.string.mode_speed)));
 
-        // --- Full refresh ---
+        // --- 完全刷新 / Full refresh ---
         Button btnFullRefresh = findViewById(R.id.btn_full_refresh);
         btnFullRefresh.setOnClickListener(v -> {
             boolean success = einkHelper.screenRefresh(true, 1);
@@ -321,7 +344,7 @@ public class MainActivity extends Activity {
                     : R.string.log_full_refresh_fail));
         });
 
-        // --- Clear log ---
+        // --- 清除日志 / Clear log ---
         Button btnClearLog = findViewById(R.id.btn_clear_log);
         btnClearLog.setOnClickListener(v -> {
             logBuilder.setLength(0);
@@ -330,10 +353,11 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  Settings observer (external changes)
+    //  设置监听器（外部变更）/ Settings observer
     // ================================================================
 
     /**
+     * 监听来自其他 app（如系统亮度滑块）的亮度/自动亮度变更，并同步 UI。
      * Listen for brightness / auto-brightness changes made by other apps
      * (e.g. the system brightness slider) and sync the UI.
      */
@@ -355,14 +379,18 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  Write brightness / color temperature
+    //  写入亮度/色温 / Write brightness / color temperature
     // ================================================================
 
     /**
-     * Encode currentBrightness and currentColorTemp into the combined
-     * float format and write to {@code screen_brightness_float}.
+     * 将 currentBrightness 和 currentColorTemp 编码为合并的浮点数格式，
+     * 写入 screen_brightness_float。
      *
-     * <p>Encoding: {@code value = (brightness / 100.0f) + (colorTemp / 10000.0f)}
+     * Encode currentBrightness and currentColorTemp into the combined float
+     * format and write to {@code screen_brightness_float}.
+     *
+     * <p>编码格式 / Encoding:
+     * {@code value = (brightness / 100.0f) + (colorTemp / 10000.0f)}
      */
     private void writeBrightnessSettings() {
         isUpdatingFromSettings = true;
@@ -380,14 +408,20 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  Screen mode
+    //  屏幕模式 / Screen mode
     // ================================================================
 
     /**
+     * 设置 e-ink 屏幕刷新模式。
      * Set the e-ink screen refresh mode.
      *
-     * @param mode 0 = Clear, 1 = Smooth, 2 = Speed
-     * @param name Human-readable name (already localised by the caller)
+     * <p><b>已知限制 / Known limitation：</b>
+     * 驱动模式会正确切换，但系统的快速设置面板不会同步更新。
+     * The driver mode changes correctly, but the system Quick Settings
+     * panel will not sync.
+     *
+     * @param mode 0 = 清晰 Clear, 1 = 流畅 Smooth, 2 = 快速 Speed
+     * @param name 已本地化的模式名称 / Localised mode name
      */
     private void setScreenMode(int mode, String name) {
         isUpdatingFromSettings = true;
@@ -408,6 +442,7 @@ public class MainActivity extends Activity {
     }
 
     /**
+     * 更新"当前模式: …"标签。
      * Update the "Current Mode: …" label.
      */
     private void updateScreenModeUI(int mode) {
@@ -422,37 +457,39 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  Step buttons (− / +)
+    //  步进按钮 / Step buttons (− / +)
     // ================================================================
 
-    /** Callback invoked when the step button changes the SeekBar value. */
+    /** 按钮点击回调 / Callback when step button changes the SeekBar value. */
     @FunctionalInterface
     private interface OnStepChanged {
         void onChanged(int newProgress);
     }
 
     /**
-     * Configure a step button that adjusts a SeekBar by {@code step} on
-     * short-press, or jumps to {@code min} / {@code max} on long-press.
+     * 配置步进按钮：短按增减 1 格，长按 − 设为 0，长按 + 设为最大值。
+     * Configure a step button: short-press adjusts by {@code step},
+     * long-press jumps to {@code min} (−) or {@code max} (+).
      *
-     * @param btn      The Button view
-     * @param seekBar  The associated SeekBar
-     * @param tvLabel  The TextView showing the current numeric value
-     * @param step     +1 for increment, −1 for decrement
-     * @param min      Minimum SeekBar value (typically 0)
-     * @param max      Maximum SeekBar value (typically 24)
-     * @param callback Called after the SeekBar has been updated
+     * @param btn      按钮视图 / The Button view
+     * @param seekBar  关联的 SeekBar / The associated SeekBar
+     * @param tvLabel  显示当前数值的 TextView / The TextView showing the numeric value
+     * @param step     +1 递增，−1 递减 / +1 for increment, −1 for decrement
+     * @param min      SeekBar 最小值 / Minimum SeekBar value (typically 0)
+     * @param max      SeekBar 最大值 / Maximum SeekBar value (typically 24)
+     * @param callback SeekBar 更新后的回调 / Called after the SeekBar has been updated
      */
     private void setupStepButton(Button btn, SeekBar seekBar, TextView tvLabel,
                                  int step, int min, int max,
                                  OnStepChanged callback) {
-        // Determine which label to use in log messages
+        // 根据 SeekBar 判断是亮度还是色温，用于日志输出
+        // Determine label for log messages
         boolean isBrightness = (seekBar == seekbarBrightness);
         String label = getString(isBrightness
                 ? R.string.label_brightness
                 : R.string.label_color_temp);
 
-        // Short press: increment / decrement by 1
+        // 短按：增减 1 / Short press: increment/decrement by 1
         btn.setOnClickListener(v -> {
             int current = seekBar.getProgress();
             int next = Math.max(min, Math.min(max, current + step));
@@ -463,7 +500,7 @@ public class MainActivity extends Activity {
             appendLog(label + getString(R.string.log_step, label, sign, next));
         });
 
-        // Long press: jump to min (−) or max (+)
+        // 长按：跳到最小值(−)或最大值(+) / Long press: jump to min(−) or max(+)
         btn.setOnLongClickListener(v -> {
             int target = (step < 0) ? min : max;
             seekBar.setProgress(target);
@@ -479,21 +516,30 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  Utility helpers
+    //  工具方法 / Utility helpers
     // ================================================================
 
-    /** Map a raw value (0 … maxValue) to the UI range (0 … MAX_UI_VALUE). */
+    /**
+     * 将原始值 (0 … maxValue) 映射到 UI 范围 (0 … MAX_UI_VALUE)。
+     * Map a raw value (0 … maxValue) to the UI range (0 … MAX_UI_VALUE).
+     */
     private int mapToUI(int rawValue, int maxValue) {
         if (maxValue <= 0) return 0;
         return Math.round(((float) rawValue / maxValue) * MAX_UI_VALUE);
     }
 
-    /** Map a UI value (0 … MAX_UI_VALUE) back to the raw range (0 … maxValue). */
+    /**
+     * 将 UI 值 (0 … MAX_UI_VALUE) 映射回原始范围 (0 … maxValue)。
+     * Map a UI value (0 … MAX_UI_VALUE) back to the raw range (0 … maxValue).
+     */
     private int mapFromUI(int uiValue, int maxValue) {
         return Math.round(((float) uiValue / MAX_UI_VALUE) * maxValue);
     }
 
     /**
+     * 通过反射读取 PowerManager.BRIGHTNESS_COLORTEMP_MAX，
+     * 如果不可访问则返回默认值 24。
+     *
      * Read {@code PowerManager.BRIGHTNESS_COLORTEMP_MAX} via reflection,
      * falling back to 24 if the field is not accessible.
      */
@@ -508,6 +554,9 @@ public class MainActivity extends Activity {
     }
 
     /**
+     * 向屏幕日志追加一行带时间戳的消息。
+     * 日志超过约 3000 字符时自动截断。
+     *
      * Append a timestamped line to the on-screen log.
      * The log is automatically trimmed when it exceeds ~3 000 characters.
      */
@@ -524,10 +573,10 @@ public class MainActivity extends Activity {
     }
 
     // ================================================================
-    //  Inner classes
+    //  内部类 / Inner classes
     // ================================================================
 
-    /** No-op implementation of {@link SeekBar.OnSeekBarChangeListener}. */
+    /** SeekBar.OnSeekBarChangeListener 的空实现。No-op implementation. */
     private static abstract class SimpleSeekBarListener
             implements SeekBar.OnSeekBarChangeListener {
         @Override public void onStartTrackingTouch(SeekBar seekBar) {}

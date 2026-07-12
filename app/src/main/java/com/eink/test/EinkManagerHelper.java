@@ -9,24 +9,30 @@ import android.util.Log;
 import java.lang.reflect.Method;
 
 /**
+ * 通过反射访问系统 EinkManager 服务的辅助类。
  * Reflection-based wrapper for the system {@code EinkManager} service.
  *
- * <p>The EinkManager is obtained via {@code Context.getSystemService("eink")}
- * and its methods are invoked through reflection. This approach mirrors the
- * technique used by KOReader's android-luajit-launcher project.
+ * <p>EinkManager 通过 {@code Context.getSystemService("eink")} 获取，
+ * 然后通过反射调用其方法。这种做法参考了 KOReader android-luajit-launcher 项目。
+ * The EinkManager is obtained via {@code Context.getSystemService("eink")}
+ * and its methods are invoked through reflection. This mirrors the technique
+ * used by KOReader's android-luajit-launcher project.
  *
- * <h3>Available operations</h3>
+ * <h3>可用操作 / Available operations</h3>
  * <ul>
- *   <li>{@link #screenRefresh(boolean, int)} — trigger a full-screen refresh</li>
- *   <li>{@link #sendHwcCmd(int, int[])} — send a raw HWC command to the e-ink driver</li>
- *   <li>{@link #setScreenMode(int)} — change the refresh mode (Clear / Smooth / Speed)</li>
+ *   <li>{@link #screenRefresh(boolean, int)} — 触发全屏刷新 / Trigger a full-screen refresh</li>
+ *   <li>{@link #sendHwcCmd(int, int[])} — 向 e-ink 驱动发送原始 HWC 命令 / Send a raw HWC command</li>
+ *   <li>{@link #setScreenMode(int)} — 切换刷新模式（清晰/流畅/快速）/ Change refresh mode</li>
  * </ul>
  *
- * <h3>Known limitations</h3>
+ * <h3>已知限制 / Known limitations</h3>
  * <ul>
- *   <li>{@code sendOneFullFrame()} is blocked by SELinux on Lenovo devices.</li>
- *   <li>The restricted setting {@code eink_screen_mode} cannot be written by
- *       third-party apps, so the Quick Settings panel will not stay in sync.</li>
+ *   <li>{@code sendOneFullFrame()} 在联想设备上被 SELinux 阻止。
+ *       Blocked by SELinux on Lenovo devices.</li>
+ *   <li>受限制的设置 {@code eink_screen_mode} 无法被第三方 app 写入，
+ *       因此快速设置面板不会同步更新。
+ *       The restricted setting cannot be written by third-party apps,
+ *       so the Quick Settings panel will not stay in sync.</li>
  * </ul>
  */
 public class EinkManagerHelper {
@@ -57,6 +63,7 @@ public class EinkManagerHelper {
     }
 
     /**
+     * 通过反射获取 EinkManager 实例，并缓存需要的 Method 对象。
      * Obtain the EinkManager instance via reflection and cache the
      * {@link Method} handles we need.
      */
@@ -73,7 +80,7 @@ public class EinkManagerHelper {
 
         mServiceInfo = mEinkManager.getClass().getName();
 
-        // Cache: screenRefresh(boolean afterWindowHide, int reserved)
+        // 缓存 screenRefresh(boolean afterWindowHide, int reserved)
         try {
             mScreenRefresh = mEinkManagerClass.getMethod(
                     "screenRefresh", boolean.class, int.class);
@@ -82,7 +89,7 @@ public class EinkManagerHelper {
             Log.d(TAG, "screenRefresh not found");
         }
 
-        // Cache: sendHwcCmd(int cmd, int[] params)
+        // 缓存 sendHwcCmd(int cmd, int[] params)
         try {
             mSendHwcCmd = mEinkManagerClass.getMethod(
                     "sendHwcCmd", int.class, int[].class);
@@ -92,18 +99,19 @@ public class EinkManagerHelper {
         }
     }
 
-    /** Returns {@code true} if the EinkManager service was obtained. */
+    /** EinkManager 服务是否可用 / Returns {@code true} if the service was obtained. */
     public boolean isAvailable() {
         return mAvailable;
     }
 
     /**
+     * 触发全屏刷新。
      * Trigger a full-screen refresh via {@code EinkManager.screenRefresh()}.
      *
-     * @param afterWindowHide If {@code true}, the refresh happens after the
-     *                        current window is hidden.
-     * @param reserved        Reserved parameter (typically 1).
-     * @return {@code true} if the method was invoked without error.
+     * @param afterWindowHide 如果为 true，则在当前窗口隐藏后刷新。
+     *                        If {@code true}, the refresh happens after the current window is hidden.
+     * @param reserved        保留参数，通常传 1。Reserved parameter (typically 1).
+     * @return 调用是否成功 / {@code true} if the method was invoked without error.
      */
     public boolean screenRefresh(boolean afterWindowHide, int reserved) {
         if (!mAvailable || mScreenRefresh == null) return false;
@@ -119,12 +127,14 @@ public class EinkManagerHelper {
     }
 
     /**
+     * 向 e-ink 驱动发送原始 HWC 命令。
      * Send a raw HWC command to the e-ink driver via
      * {@code EinkManager.sendHwcCmd()}.
      *
-     * @param cmd    Command ID (e.g. 2001 = EINK_CMD_SET_SCREENMODE)
-     * @param params Command parameters
-     * @return {@code true} if the method was invoked without error.
+     * @param cmd    命令 ID，例如 2001 = EINK_CMD_SET_SCREENMODE
+     *               Command ID (e.g. 2001 = EINK_CMD_SET_SCREENMODE)
+     * @param params 命令参数 / Command parameters
+     * @return 调用是否成功 / {@code true} if the method was invoked without error.
      */
     public boolean sendHwcCmd(int cmd, int[] params) {
         if (!mAvailable || mSendHwcCmd == null) return false;
@@ -138,43 +148,95 @@ public class EinkManagerHelper {
         }
     }
 
+    // ========================================================================
+    //  设置屏幕刷新模式 / Set e-ink screen refresh mode
+    // ========================================================================
+
     /**
-     * Set the e-ink screen refresh mode via {@code sendHwcCmd(2001, [mode, 1])}.
+     * 设置 e-ink 屏幕刷新模式。
+     * Set the e-ink screen refresh mode.
      *
-     * <p>After changing the driver mode, this method also attempts to sync the
-     * value to {@code Settings.System("eink_screen_mode")} so that the system
-     * Quick Settings panel stays in sync. On Lenovo ROMs this sync is blocked
-     * for third-party apps, so the attempt will likely fail.
+     * <p><b>当前可用方案 / Working approach：</b>
+     * 通过 {@code sendHwcCmd(2001, [mode, 1])} 直接修改 e-ink 驱动的刷新模式。
+     * 该方法可以正确切换清晰/流畅/快速三种模式，但有一个限制：
+     * <b>系统的快速设置面板不会同步更新</b>，因为第三方 app 无法写入受限制的
+     * {@code eink_screen_mode} 设置项。
      *
-     * @param mode 0 = Clear (清晰), 1 = Smooth (流畅), 2 = Speed (快速)
-     * @return {@code true} if the driver command was sent successfully.
+     * <p>Uses {@code sendHwcCmd(2001, [mode, 1])} to change the e-ink driver
+     * mode directly. This correctly switches between Clear / Smooth / Speed,
+     * but with one limitation: <b>the system Quick Settings panel will not
+     * sync</b>, because third-party apps cannot write to the restricted
+     * {@code eink_screen_mode} setting.
+     *
+     * @param mode 0 = 清晰 Clear, 1 = 流畅 Smooth, 2 = 快速 Speed
+     * @return 驱动命令是否成功发送 / {@code true} if the driver command was sent.
      */
     public boolean setScreenMode(int mode) {
-        boolean success = sendHwcCmd(2001, new int[]{mode, 1});
-        if (success) {
-            boolean synced = trySyncScreenMode(mode);
-            Log.d(TAG, "setScreenMode: driver=OK, sync=" + (synced ? "OK" : "FAIL"));
-        }
-        return success;
+        return sendHwcCmd(2001, new int[]{mode, 1});
+    }
+
+    // ========================================================================
+    //  以下代码仅供学习参考，实际调用会被 SettingsProvider 拦截
+    //  The following code is for educational reference only.
+    //  Calling these methods will be blocked by SettingsProvider.
+    // ========================================================================
+
+    /**
+     * 【参考代码 — 不会正常工作】
+     * 通过 Settings.System 写入 eink_screen_mode，与系统 QuickSettingManager
+     * 使用相同的方式。
+     *
+     * [REFERENCE — DOES NOT WORK]
+     * Write eink_screen_mode via Settings.System, using the same approach as
+     * the system QuickSettingManager. On Lenovo devices with Android 11, this
+     * throws {@code IllegalArgumentException} or silently fails because
+     * SettingsProvider enforces a restricted-settings whitelist for
+     * third-party apps.
+     *
+     * <p>异常信息 / Error message:
+     * "You cannot keep your settings in the secure settings for
+     * non-platform signed apps"
+     *
+     * @param mode 0 = Clear, 1 = Smooth, 2 = Speed
+     */
+    @SuppressWarnings("unused")
+    private void setScreenModeViaSettings(int mode) {
+        // 这段代码永远不会成功，仅作为教学参考
+        // This code will never succeed — kept for educational reference only
+        ContentResolver resolver = mContext.getContentResolver();
+        Settings.System.putInt(resolver, "eink_screen_mode", mode);
     }
 
     /**
-     * Attempt to write the screen mode to {@code Settings.System} so that the
-     * system Quick Settings panel reflects the change. Four approaches are
-     * tried in order; the first one that succeeds short-circuits.
+     * 【参考代码 — 不会正常工作】
+     * 尝试通过多种方式同步屏幕模式到 Settings.System，使快速设置面板更新。
+     * 在联想 Android 11 设备上，所有方法均被 SettingsProvider 的限制机制阻止。
      *
-     * <p>On Lenovo devices with Android 11, all four methods are typically
-     * blocked by the SettingsProvider's restricted-settings enforcement.
+     * [REFERENCE — DOES NOT WORK]
+     * Attempt to sync the screen mode to Settings.System so the Quick Settings
+     * panel reflects the change. On Lenovo Android 11 devices, all four
+     * approaches are blocked by the SettingsProvider's restricted-settings
+     * enforcement.
+     *
+     * <p>已尝试的方法 / Approaches tried:
+     * <ol>
+     *   <li>{@code ContentResolver.call()} — 不同的代码路径 / Different code path</li>
+     *   <li>{@code Settings.System.putFloat()} — 不同的数据类型 / Different data type</li>
+     *   <li>{@code Settings.System.putString()} — 不同的数据类型 / Different data type</li>
+     *   <li>{@code EinkManager.setSysProperty()} — 通过系统服务 / Via system service</li>
+     * </ol>
      *
      * @param mode The mode value to write (0, 1, or 2).
-     * @return {@code true} if the value was successfully written and verified.
+     * @return Whether the value was successfully written (always {@code false} on Lenovo).
      */
+    @SuppressWarnings("unused")
     private boolean trySyncScreenMode(int mode) {
         if (mContext == null) return false;
         ContentResolver resolver = mContext.getContentResolver();
 
-        // Approach 1: ContentResolver.call() — different code path in
-        // SettingsProvider, may bypass the restriction.
+        // 方法 1 / Approach 1: ContentResolver.call()
+        // 不同的代码路径，可能绕过限制
+        // Different code path in SettingsProvider, may bypass the restriction
         try {
             Bundle args = new Bundle();
             args.putInt("value", mode);
@@ -190,8 +252,9 @@ public class EinkManagerHelper {
             Log.d(TAG, "trySyncScreenMode: call() failed: " + e.getMessage());
         }
 
-        // Approach 2: putFloat — different data type, may bypass the
-        // type-specific restriction.
+        // 方法 2 / Approach 2: putFloat()
+        // 不同的数据类型，可能绕过类型限制
+        // Different data type, may bypass the type-specific restriction
         try {
             Settings.System.putFloat(resolver, "eink_screen_mode", (float) mode);
             float readBack = Settings.System.getFloat(
@@ -204,7 +267,9 @@ public class EinkManagerHelper {
             Log.d(TAG, "trySyncScreenMode: putFloat failed: " + e.getMessage());
         }
 
-        // Approach 3: putString — yet another data type.
+        // 方法 3 / Approach 3: putString()
+        // 另一种数据类型
+        // Yet another data type
         try {
             Settings.System.putString(resolver,
                     "eink_screen_mode", String.valueOf(mode));
@@ -218,8 +283,9 @@ public class EinkManagerHelper {
             Log.d(TAG, "trySyncScreenMode: putString failed: " + e.getMessage());
         }
 
-        // Approach 4: EinkManager.setSysProperty() — route the write through
-        // the system EinkManager service which may have higher privileges.
+        // 方法 4 / Approach 4: EinkManager.setSysProperty()
+        // 通过系统 EinkManager 服务写入，可能有更高权限
+        // Route the write through the system EinkManager service
         try {
             Method setSysProperty = mEinkManagerClass.getMethod(
                     "setSysProperty", String.class, String.class);
@@ -240,6 +306,7 @@ public class EinkManagerHelper {
     }
 
     /**
+     * 返回服务连接状态的可读摘要。
      * Return a human-readable summary of the service connection state.
      */
     public String getServiceInfo() {
