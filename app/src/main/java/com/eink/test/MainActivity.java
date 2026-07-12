@@ -253,19 +253,11 @@ public class MainActivity extends Activity {
             updateScreenModeUI(mode);
             appendLog("屏幕模式设为: " + name + " (" + mode + ") [sendHwcCmd]");
         } else {
-            appendLog("设置屏幕模式失败: sendHwcCmd 不可用");
+            appendLog("设置屏幕模式失败");
         }
     }
 
     private void updateScreenModeUI(int mode) {
-        Button btnClear = findViewById(R.id.btn_mode_clear);
-        Button btnSmooth = findViewById(R.id.btn_mode_smooth);
-        Button btnSpeed = findViewById(R.id.btn_mode_speed);
-
-        btnClear.setEnabled(mode != 0);
-        btnSmooth.setEnabled(mode != 1);
-        btnSpeed.setEnabled(mode != 2);
-
         String modeName;
         switch (mode) {
             case 0: modeName = "清晰 (Clear)"; break;
