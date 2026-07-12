@@ -1,4 +1,4 @@
-package com.eink.test;
+package dev.smartpaper.einktest;
 
 import android.content.ContentResolver;
 import android.content.Context;
@@ -181,7 +181,6 @@ public class EinkManagerHelper {
      * 【参考代码 — 不会正常工作】
      * 通过 Settings.System 写入 eink_screen_mode，与系统 QuickSettingManager
      * 使用相同的方式。理论上完全可行，但被联想 ROM 的 SettingsProvider 拦截。
-     *
      * [REFERENCE — DOES NOT WORK]
      * Write eink_screen_mode via Settings.System, using the same approach as
      * the system QuickSettingManager. This is the theoretically correct way

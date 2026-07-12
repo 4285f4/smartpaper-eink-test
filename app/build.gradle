@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.eink.test'
+    namespace 'dev.smartpaper.einktest'
     compileSdk 35
 
     defaultConfig {
-        applicationId "com.eink.test"
+        applicationId "dev.smartpaper.einktest"
         minSdk 28
         targetSdk 29
         versionCode 1

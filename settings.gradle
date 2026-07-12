@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "EinkTest"
+rootProject.name = "SmartPaperEinkTest"
 include ':app'

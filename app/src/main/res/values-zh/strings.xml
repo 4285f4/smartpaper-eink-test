@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 应用 -->
-    <string name="app_name">墨水屏测试</string>
-    <string name="app_title">墨水屏测试工具</string>
+    <string name="app_name">SmartPaper EinkTest</string>
+    <string name="app_title">SmartPaper 墨水屏测试工具</string>
 
     <!-- 亮度 -->
     <string name="section_brightness">亮度</string>

@@ -1,4 +1,4 @@
-package com.eink.test;
+package dev.smartpaper.einktest;
 
 import android.app.Activity;
 import android.content.ContentResolver;

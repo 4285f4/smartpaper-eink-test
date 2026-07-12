@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- App -->
-    <string name="app_name">EinkTest</string>
-    <string name="app_title">Eink Test Tool</string>
+    <string name="app_name">SmartPaper EinkTest</string>
+    <string name="app_title">SmartPaper Eink Test Tool</string>
 
     <!-- Brightness -->
     <string name="section_brightness">Brightness</string>
