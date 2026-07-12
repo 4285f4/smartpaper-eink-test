@@ -20,8 +20,8 @@ public class EinkManagerHelper {
     private Object mEinkManager;
     private Class<?> mEinkManagerClass;
 
-    private Method mSendOneFullFrame;
     private Method mScreenRefresh;
+    private Method mSendHwcCmd;
 
     private boolean mAvailable = false;
     private String mServiceInfo = "";
@@ -51,14 +51,6 @@ public class EinkManagerHelper {
 
         mServiceInfo = mEinkManager.getClass().getName();
 
-        // sendOneFullFrame() - 无参数
-        try {
-            mSendOneFullFrame = mEinkManagerClass.getMethod("sendOneFullFrame");
-            Log.d(TAG, "Found sendOneFullFrame");
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "sendOneFullFrame not found");
-        }
-
         // screenRefresh(boolean, int)
         try {
             mScreenRefresh = mEinkManagerClass.getMethod("screenRefresh", boolean.class, int.class);
@@ -66,25 +58,18 @@ public class EinkManagerHelper {
         } catch (NoSuchMethodException e) {
             Log.d(TAG, "screenRefresh not found");
         }
+
+        // sendHwcCmd(int, int[])
+        try {
+            mSendHwcCmd = mEinkManagerClass.getMethod("sendHwcCmd", int.class, int[].class);
+            Log.d(TAG, "Found sendHwcCmd");
+        } catch (NoSuchMethodException e) {
+            Log.d(TAG, "sendHwcCmd not found");
+        }
     }
 
     public boolean isAvailable() {
         return mAvailable;
-    }
-
-    /**
-     * 执行完全刷新 - 调用 EinkManager.sendOneFullFrame()
-     */
-    public boolean triggerFullRefresh() {
-        if (!mAvailable || mSendOneFullFrame == null) return false;
-        try {
-            mSendOneFullFrame.invoke(mEinkManager);
-            Log.d(TAG, "sendOneFullFrame invoked");
-            return true;
-        } catch (Exception e) {
-            Log.e(TAG, "sendOneFullFrame failed: " + e.getMessage(), e);
-            return false;
-        }
     }
 
     /**
@@ -102,12 +87,35 @@ public class EinkManagerHelper {
         }
     }
 
+    /**
+     * 发送 HWC 命令 - 调用 EinkManager.sendHwcCmd(cmd, params)
+     */
+    public boolean sendHwcCmd(int cmd, int[] params) {
+        if (!mAvailable || mSendHwcCmd == null) return false;
+        try {
+            mSendHwcCmd.invoke(mEinkManager, cmd, params);
+            Log.d(TAG, "sendHwcCmd invoked: cmd=" + cmd);
+            return true;
+        } catch (Exception e) {
+            Log.e(TAG, "sendHwcCmd failed: " + e.getMessage(), e);
+            return false;
+        }
+    }
+
+    /**
+     * 设置屏幕模式 - 通过 sendHwcCmd(2001, [mode, 1])
+     * cmd=2001 是 EINK_CMD_SET_SCREENMODE
+     */
+    public boolean setScreenMode(int mode) {
+        return sendHwcCmd(2001, new int[]{mode, 1});
+    }
+
     public String getServiceInfo() {
         if (!mAvailable) return "EinkManager 服务不可用: " + mServiceInfo;
         StringBuilder sb = new StringBuilder("EinkManager 已连接: ");
         sb.append(mServiceInfo);
-        sb.append(" | sendOneFullFrame=").append(mSendOneFullFrame != null ? "✓" : "✗");
-        sb.append(" screenRefresh=").append(mScreenRefresh != null ? "✓" : "✗");
+        sb.append(" | screenRefresh=").append(mScreenRefresh != null ? "✓" : "✗");
+        sb.append(" sendHwcCmd=").append(mSendHwcCmd != null ? "✓" : "✗");
         return sb.toString();
     }
 }

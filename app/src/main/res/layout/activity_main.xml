@@ -165,15 +165,6 @@
             android:text="执行完全刷新"
             android:textAllCaps="false" />
 
-        <!-- ====== 屏幕刷新（screenRefresh） ====== -->
-        <Button
-            android:id="@+id/btn_screen_refresh"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="screenRefresh (EinkManager)"
-            android:textAllCaps="false"
-            android:layout_marginTop="12dp" />
-
         <!-- ====== 日志输出 ====== -->
         <TextView
             android:layout_width="wrap_content"

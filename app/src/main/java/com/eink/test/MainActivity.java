@@ -186,18 +186,11 @@ public class MainActivity extends Activity {
         btnSmooth.setOnClickListener(v -> setScreenMode(1, "流畅"));
         btnSpeed.setOnClickListener(v -> setScreenMode(2, "快速"));
 
-        // 完全刷新按钮
+        // 执行完全刷新 - 使用 screenRefresh(true, 1)
         Button btnFullRefresh = findViewById(R.id.btn_full_refresh);
         btnFullRefresh.setOnClickListener(v -> {
-            boolean success = einkHelper.triggerFullRefresh();
-            appendLog("完全刷新 (sendOneFullFrame): " + (success ? "成功" : "失败"));
-        });
-
-        // screenRefresh 按钮 - 使用 (true, 1) 参数
-        Button btnScreenRefresh = findViewById(R.id.btn_screen_refresh);
-        btnScreenRefresh.setOnClickListener(v -> {
             boolean success = einkHelper.screenRefresh(true, 1);
-            appendLog("screenRefresh(true, 1): " + (success ? "成功" : "失败"));
+            appendLog("执行完全刷新: " + (success ? "成功" : "失败"));
         });
 
         // 清除日志
@@ -252,17 +245,15 @@ public class MainActivity extends Activity {
     // ====== 屏幕模式 ======
 
     private void setScreenMode(int mode, String name) {
-        isUpdatingFromSettings = true;
-        try {
-            Settings.System.putInt(getContentResolver(), "eink_screen_mode", mode);
+        // 使用 EinkManager sendHwcCmd 设置屏幕模式
+        // cmd=2001 (EINK_CMD_SET_SCREENMODE), params=[mode, 1]
+        boolean success = einkHelper.setScreenMode(mode);
+        if (success) {
             currentScreenMode = mode;
             updateScreenModeUI(mode);
-            appendLog("屏幕模式设为: " + name + " (" + mode + ")");
-        } catch (Exception e) {
-            appendLog("设置屏幕模式失败: " + e.getMessage());
-            Log.e(TAG, "setScreenMode failed", e);
-        } finally {
-            isUpdatingFromSettings = false;
+            appendLog("屏幕模式设为: " + name + " (" + mode + ") [sendHwcCmd]");
+        } else {
+            appendLog("设置屏幕模式失败: sendHwcCmd 不可用");
         }
     }
 
