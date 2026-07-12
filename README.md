@@ -60,11 +60,15 @@ A test tool for the Lenovo SmartPaper / Yoga Paper e-ink tablet, built for debug
 
 **The screen mode can be changed via `sendHwcCmd(2001, [mode, 1])`, but the Quick Settings panel will not sync.** This is because third-party apps cannot write to the restricted `eink_screen_mode` setting — `Settings.System.putInt` is blocked by SettingsProvider.
 
-### sendOneFullFrame 被 SELinux 阻止
+### 为什么不用 sendOneFullFrame？/ Why not sendOneFullFrame?
 
-`EinkManager.sendOneFullFrame()` 在联想设备上被 SELinux 策略阻止（`property_service` 写入被拒绝）。
+`EinkManager.sendOneFullFrame()` 在联想设备上被 SELinux 策略阻止（`property_service` 写入被拒绝），即使能调用也不会触发屏幕闪烁刷新残影。
 
-`EinkManager.sendOneFullFrame()` is blocked by SELinux policy on Lenovo devices (property_service write denied).
+`EinkManager.sendOneFullFrame()` is blocked by SELinux policy on Lenovo devices (property_service write denied). Even if it could be called, it would not trigger a screen flash to clear residual images.
+
+因此本项目使用 `EinkManager.screenRefresh(true, 1)` 来执行全屏刷新，该方法可以正常触发屏幕黑白闪烁以清除残影。
+
+Therefore this project uses `EinkManager.screenRefresh(true, 1)` for full-screen refresh, which correctly triggers a black/white flash to clear residual images.
 
 ---
 

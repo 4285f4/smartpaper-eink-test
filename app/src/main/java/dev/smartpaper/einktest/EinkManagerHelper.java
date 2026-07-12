@@ -107,6 +107,15 @@ public class EinkManagerHelper {
      * 触发全屏刷新。
      * Trigger a full-screen refresh via {@code EinkManager.screenRefresh()}.
      *
+     * <p>注意：不使用 {@code sendOneFullFrame()} 是因为经测试该方法在联想设备上
+     * 屏幕不会闪烁以刷新残影，而 {@code screenRefresh(true, 1)} 可以正常触发
+     * 全屏刷新（屏幕会黑白闪烁一次以清除残影）。
+     *
+     * Note: We use {@code screenRefresh()} instead of {@code sendOneFullFrame()}
+     * because on Lenovo devices, {@code sendOneFullFrame()} does not cause the
+     * screen to flash and clear residual images, while {@code screenRefresh(true, 1)}
+     * correctly triggers a full-screen refresh (the screen flashes black/white once).
+     *
      * @param afterWindowHide 如果为 true，则在当前窗口隐藏后刷新。
      *                        If {@code true}, the refresh happens after the current window is hidden.
      * @param reserved        保留参数，通常传 1。Reserved parameter (typically 1).
