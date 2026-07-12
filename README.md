@@ -8,9 +8,9 @@ A test tool for the Lenovo SmartPaper / Yoga Paper e-ink tablet, built for debug
 
 ## 设备说明 / Device Notes
 
-### SmartPaper（海外版）vs YogaPaper（中国版）
+### SmartPaper (Overseas) vs YogaPaper (China)
 
-| | SmartPaper（海外版） | YogaPaper（中国版） |
+| | SmartPaper (Overseas) | YogaPaper (China) |
 |------|---------------------|---------------------|
 | 开发者选项 / Developer options | ❌ 无法通过多次点击版本号开启 / Cannot enable via build number tapping | ❌ 无法通过多次点击版本号开启 / Cannot enable via build number tapping |
 | ADB | ✅ 默认开启 / Enabled by default | ❌ 默认关闭，无法开启 / Disabled, cannot enable |
