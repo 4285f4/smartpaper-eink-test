@@ -1,4 +1,56 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- App -->
     <string name="app_name">EinkTest</string>
+    <string name="app_title">Eink Test Tool</string>
+
+    <!-- Brightness -->
+    <string name="section_brightness">Brightness</string>
+    <string name="auto_brightness">Auto Brightness</string>
+
+    <!-- Color temperature -->
+    <string name="section_color_temp">Color Temperature</string>
+
+    <!-- Screen mode -->
+    <string name="section_screen_mode">Screen Mode</string>
+    <string name="mode_clear">Clear</string>
+    <string name="mode_smooth">Smooth</string>
+    <string name="mode_speed">Speed</string>
+    <string name="current_mode">Current Mode: %s</string>
+    <string name="mode_unknown">Unknown (%d)</string>
+
+    <!-- Full refresh -->
+    <string name="section_full_refresh">Full Refresh</string>
+    <string name="btn_full_refresh">Perform Full Refresh</string>
+
+    <!-- Log -->
+    <string name="section_log">Log</string>
+    <string name="btn_clear_log">Clear Log</string>
+    <string name="log_waiting">Waiting for action…</string>
+    <string name="log_cleared">Log cleared</string>
+
+    <!-- Log messages -->
+    <string name="log_app_started">App started</string>
+    <string name="log_permission_granted">WRITE_SETTINGS permission granted</string>
+    <string name="log_permission_requesting">Requesting WRITE_SETTINGS permission…</string>
+    <string name="toast_permission_required">Please grant Modify System Settings permission</string>
+    <string name="log_permission_denied">WRITE_SETTINGS permission denied</string>
+    <string name="toast_permission_denied">Permission not granted — brightness/color temp controls unavailable</string>
+    <string name="log_read_settings_failed">Failed to read settings: %s</string>
+    <string name="log_brightness_set">Brightness: %1$d (raw=%2$d)</string>
+    <string name="log_color_temp_set">Color temp: %1$d (raw=%2$d)</string>
+    <string name="log_auto_brightness_on">Auto brightness: ON</string>
+    <string name="log_auto_brightness_off">Auto brightness: OFF</string>
+    <string name="log_auto_brightness_failed">Failed to set auto brightness: %s</string>
+    <string name="log_full_refresh_ok">Full refresh: OK</string>
+    <string name="log_full_refresh_fail">Full refresh: FAILED</string>
+    <string name="log_screen_mode_set">Screen mode: %1$s (%2$d) [sendHwcCmd]</string>
+    <string name="log_screen_mode_failed">Failed to set screen mode</string>
+    <string name="log_screen_mode_error">Screen mode error: %s</string>
+    <string name="log_write_brightness_failed">Failed to write brightness: %s</string>
+    <string name="log_step">%1$s %2$s1 → %3$d</string>
+    <string name="log_step_set_zero">set to 0</string>
+    <string name="log_step_set_max">set to max %d</string>
+    <string name="label_brightness">Brightness</string>
+    <string name="label_color_temp">Color temp</string>
 </resources>

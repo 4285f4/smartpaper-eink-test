@@ -9,20 +9,20 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <!-- 标题 -->
+        <!-- Title -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Eink Test Tool"
+            android:text="@string/app_title"
             android:textSize="22sp"
             android:textStyle="bold"
             android:layout_marginBottom="16dp" />
 
-        <!-- ====== 亮度调节 ====== -->
+        <!-- ====== Brightness ====== -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="亮度 (Brightness)"
+            android:text="@string/section_brightness"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginTop="8dp" />
@@ -71,11 +71,11 @@
                 android:gravity="center" />
         </LinearLayout>
 
-        <!-- ====== 色温调节 ====== -->
+        <!-- ====== Color Temperature ====== -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="色温 (Color Temperature)"
+            android:text="@string/section_color_temp"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginTop="12dp" />
@@ -124,7 +124,7 @@
                 android:gravity="center" />
         </LinearLayout>
 
-        <!-- 自动亮度开关 -->
+        <!-- Auto Brightness -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -136,7 +136,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="自动亮度"
+                android:text="@string/auto_brightness"
                 android:textSize="14sp" />
 
             <Switch
@@ -145,11 +145,11 @@
                 android:layout_height="wrap_content" />
         </LinearLayout>
 
-        <!-- ====== 屏幕刷新模式 ====== -->
+        <!-- ====== Screen Mode ====== -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="屏幕刷新模式 (Screen Mode)"
+            android:text="@string/section_screen_mode"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginTop="16dp" />
@@ -165,7 +165,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="清晰"
+                android:text="@string/mode_clear"
                 android:textAllCaps="false" />
 
             <Button
@@ -173,7 +173,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="流畅"
+                android:text="@string/mode_smooth"
                 android:textAllCaps="false" />
 
             <Button
@@ -181,7 +181,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="快速"
+                android:text="@string/mode_speed"
                 android:textAllCaps="false" />
         </LinearLayout>
 
@@ -189,15 +189,15 @@
             android:id="@+id/tv_current_mode"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="当前模式: 未知"
+            android:text="@string/log_waiting"
             android:textSize="13sp"
             android:layout_marginTop="4dp" />
 
-        <!-- ====== 完全刷新 ====== -->
+        <!-- ====== Full Refresh ====== -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="完全刷新 (Full Refresh)"
+            android:text="@string/section_full_refresh"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginTop="16dp" />
@@ -206,14 +206,14 @@
             android:id="@+id/btn_full_refresh"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="执行完全刷新"
+            android:text="@string/btn_full_refresh"
             android:textAllCaps="false" />
 
-        <!-- ====== 日志输出 ====== -->
+        <!-- ====== Log ====== -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="日志 (Log)"
+            android:text="@string/section_log"
             android:textSize="16sp"
             android:textStyle="bold"
             android:layout_marginTop="16dp" />
@@ -222,7 +222,7 @@
             android:id="@+id/btn_clear_log"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="清除日志"
+            android:text="@string/btn_clear_log"
             android:textAllCaps="false"
             android:layout_marginTop="4dp" />
 
@@ -230,7 +230,7 @@
             android:id="@+id/tv_log"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="等待操作..."
+            android:text="@string/log_waiting"
             android:textSize="12sp"
             android:fontFamily="monospace"
             android:background="#F0F0F0"

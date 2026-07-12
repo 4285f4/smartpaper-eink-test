@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 应用 -->
+    <string name="app_name">墨水屏测试</string>
+    <string name="app_title">墨水屏测试工具</string>
+
+    <!-- 亮度 -->
+    <string name="section_brightness">亮度</string>
+    <string name="auto_brightness">自动亮度</string>
+
+    <!-- 色温 -->
+    <string name="section_color_temp">色温</string>
+
+    <!-- 屏幕模式 -->
+    <string name="section_screen_mode">屏幕刷新模式</string>
+    <string name="mode_clear">清晰</string>
+    <string name="mode_smooth">流畅</string>
+    <string name="mode_speed">快速</string>
+    <string name="current_mode">当前模式: %s</string>
+    <string name="mode_unknown">未知 (%d)</string>
+
+    <!-- 完全刷新 -->
+    <string name="section_full_refresh">完全刷新</string>
+    <string name="btn_full_refresh">执行完全刷新</string>
+
+    <!-- 日志 -->
+    <string name="section_log">日志</string>
+    <string name="btn_clear_log">清除日志</string>
+    <string name="log_waiting">等待操作…</string>
+    <string name="log_cleared">日志已清除</string>
+
+    <!-- 日志消息 -->
+    <string name="log_app_started">App 启动完成</string>
+    <string name="log_permission_granted">WRITE_SETTINGS 权限已授予</string>
+    <string name="log_permission_requesting">请求 WRITE_SETTINGS 权限…</string>
+    <string name="toast_permission_required">请授予修改系统设置权限</string>
+    <string name="log_permission_denied">WRITE_SETTINGS 权限被拒绝</string>
+    <string name="toast_permission_denied">未授予权限，亮度/色温调节将不可用</string>
+    <string name="log_read_settings_failed">读取设置失败: %s</string>
+    <string name="log_brightness_set">亮度: %1$d (raw=%2$d)</string>
+    <string name="log_color_temp_set">色温: %1$d (raw=%2$d)</string>
+    <string name="log_auto_brightness_on">自动亮度: 开启</string>
+    <string name="log_auto_brightness_off">自动亮度: 关闭</string>
+    <string name="log_auto_brightness_failed">设置自动亮度失败: %s</string>
+    <string name="log_full_refresh_ok">完全刷新: 成功</string>
+    <string name="log_full_refresh_fail">完全刷新: 失败</string>
+    <string name="log_screen_mode_set">屏幕模式: %1$s (%2$d) [sendHwcCmd]</string>
+    <string name="log_screen_mode_failed">设置屏幕模式失败</string>
+    <string name="log_screen_mode_error">设置屏幕模式异常: %s</string>
+    <string name="log_write_brightness_failed">写入亮度失败: %s</string>
+    <string name="log_step">%1$s %2$s1 → %3$d</string>
+    <string name="log_step_set_zero">设为 0</string>
+    <string name="log_step_set_max">设为最大 %d</string>
+    <string name="label_brightness">亮度</string>
+    <string name="label_color_temp">色温</string>
+</resources>
