@@ -2,6 +2,7 @@ package com.eink.test;
 
 import android.app.Activity;
 import android.content.ContentResolver;
+import android.content.Intent;
 import android.database.ContentObserver;
 import android.net.Uri;
 import android.os.Bundle;
@@ -13,6 +14,7 @@ import android.widget.Button;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -68,12 +70,44 @@ public class MainActivity extends Activity {
 
         initViews();
         initEinkService();
-        loadCurrentSettings();
         setupListeners();
         setupSettingsObserver();
 
         appendLog("App 启动完成");
         appendLog(einkHelper.getServiceInfo());
+
+        // 检查并请求 WRITE_SETTINGS 权限
+        requestWriteSettingsPermission();
+    }
+
+    private static final int REQUEST_WRITE_SETTINGS = 1001;
+
+    private void requestWriteSettingsPermission() {
+        if (Settings.System.canWrite(this)) {
+            appendLog("WRITE_SETTINGS 权限已授予");
+            loadCurrentSettings();
+        } else {
+            appendLog("请求 WRITE_SETTINGS 权限...");
+            Toast.makeText(this, "请授予修改系统设置权限", Toast.LENGTH_LONG).show();
+            Intent intent = new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS);
+            intent.setData(Uri.parse("package:" + getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivityForResult(intent, REQUEST_WRITE_SETTINGS);
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_WRITE_SETTINGS) {
+            if (Settings.System.canWrite(this)) {
+                appendLog("WRITE_SETTINGS 权限已授予 ✓");
+                loadCurrentSettings();
+            } else {
+                appendLog("WRITE_SETTINGS 权限被拒绝 ✗");
+                Toast.makeText(this, "未授予权限，亮度/色温调节将不可用", Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void initViews() {

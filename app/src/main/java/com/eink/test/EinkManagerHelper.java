@@ -1,132 +1,112 @@
 package com.eink.test;
 
-import android.content.Context;
-import android.os.IBinder;
-import android.os.IInterface;
 import android.util.Log;
 
 import java.lang.reflect.Method;
 
 /**
- * 通过反射访问系统 EinkManager (IEinkManager) 服务。
+ * 通过反射访问系统 EinkManager 服务。
+ * 尝试两种方式：
+ * 1. 通过 Context.getSystemService("eink") 获取 EinkManager 实例
+ * 2. 通过 ServiceManager.getService("eink") 获取 IBinder，再反射调用
+ *
  * 这个服务只在联想墨水屏设备上存在，第三方 app 需要通过反射才能访问。
  */
 public class EinkManagerHelper {
 
     private static final String TAG = "EinkManagerHelper";
 
-    private Object mService; // IEinkManager 实例
+    private Object mService; // EinkManager 或 IEinkManager 实例
     private Method mSetPropertyMethod;
     private Method mScreenRefreshMethod;
-    private Method mInitMethod;
-    private Method mKillMethod;
-    private Method mStandbyMethod;
-    private Method mQuitStandbyMethod;
-    private Method mSetScreenRotationMethod;
-    private Method mGetSeqNumMethod;
     private Method mSendHwcCmdMethod;
-    private Method mSetUserGammaMethod;
-    private Method mUnsetUserGammaMethod;
-    private Method mGetUserSetGammaMethod;
-
     private boolean mAvailable = false;
+    private String mServiceInfo = "";
 
     public EinkManagerHelper() {
         try {
             initService();
             mAvailable = true;
-            Log.d(TAG, "EinkManager service connected successfully");
+            Log.d(TAG, "EinkManager connected: " + mServiceInfo);
         } catch (Exception e) {
-            Log.w(TAG, "Failed to connect to EinkManager service: " + e.getMessage());
+            Log.w(TAG, "EinkManager unavailable: " + e.getMessage());
+            mServiceInfo = "不可用: " + e.getMessage();
             mAvailable = false;
         }
     }
 
     private void initService() throws Exception {
-        // 尝试通过 ServiceManager 获取 "eink" 服务
-        Class<?> serviceManagerClass = Class.forName("android.os.ServiceManager");
-        Method getServiceMethod = serviceManagerClass.getMethod("getService", String.class);
-        IBinder binder = (IBinder) getServiceMethod.invoke(null, "eink");
-
-        if (binder == null) {
-            throw new RuntimeException("Eink service not found");
+        // 方式1：尝试通过 Context.getSystemService("eink")
+        // 这需要 EinkManager 在 Context 中注册为系统服务
+        try {
+            Class<?> contextClass = Class.forName("android.content.Context");
+            Method getSystemService = contextClass.getMethod("getSystemService", String.class);
+            // 注意：这里需要 Context 实例，但我们没有
+            // 所以改用方式2
+        } catch (Exception ignored) {
         }
 
-        // 获取 IInterface 并调用 queryLocalInterface 或使用 transact
-        // IEinkManager 的 descriptor 通常是 "android.os.IEinkManager"
-        String descriptor = "android.os.IEinkManager";
-        IBinder.IInterfaceCreator creator = binder.getInterfaceDescriptor();
+        // 方式2：通过 ServiceManager 获取 binder
+        try {
+            Class<?> smClass = Class.forName("android.os.ServiceManager");
+            Method getService = smClass.getMethod("getService", String.class);
+            Object binder = getService.invoke(null, "eink");
 
-        // 使用 queryLocalInterface 或直接构造
-        IInterface localInterface = binder.queryLocalInterface(descriptor);
-        if (localInterface != null) {
-            mService = localInterface;
-        } else {
-            // 远程服务，需要通过 Proxy 访问
-            // 这里我们直接反射调用 transact
-            mService = binder;
+            if (binder == null) {
+                throw new RuntimeException("Service 'eink' not found in ServiceManager");
+            }
+
+            // 获取 binder 的 descriptor
+            Method getDesc = binder.getClass().getMethod("getInterfaceDescriptor");
+            String descriptor = (String) getDesc.invoke(binder);
+            Log.d(TAG, "Service descriptor: " + descriptor);
+
+            // 尝试 queryLocalInterface
+            Method queryLocal = binder.getClass().getMethod("queryLocalInterface", String.class);
+            Object localInterface = queryLocal.invoke(binder, descriptor);
+
+            if (localInterface != null) {
+                // 本地接口可用（系统进程内）
+                mService = localInterface;
+                mServiceInfo = "本地接口: " + localInterface.getClass().getName();
+            } else {
+                // 远程服务，使用 binder 作为代理
+                // 通过反射调用 transact 方法
+                mService = binder;
+                mServiceInfo = "远程 Binder: " + binder.getClass().getName();
+            }
+
+            cacheMethods();
+            return;
+        } catch (Exception e) {
+            Log.d(TAG, "ServiceManager approach failed: " + e.getMessage());
         }
 
-        // 缓存常用方法
-        cacheMethods();
+        throw new RuntimeException("All approaches to connect to EinkManager failed");
     }
 
     private void cacheMethods() {
         if (mService == null) return;
-
         Class<?> clazz = mService.getClass();
-        try {
-            mSetPropertyMethod = clazz.getMethod("setProperty", String.class, String.class);
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "setProperty method not found");
-        }
 
-        try {
-            mScreenRefreshMethod = clazz.getMethod("screenRefresh", boolean.class, int.class);
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "screenRefresh method not found");
-        }
+        // 遍历所有方法，找到匹配的
+        for (Method method : clazz.getMethods()) {
+            String name = method.getName();
+            Class<?>[] params = method.getParameterTypes();
 
-        try {
-            mInitMethod = clazz.getMethod("init");
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "init method not found");
-        }
-
-        try {
-            mKillMethod = clazz.getMethod("kill");
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "kill method not found");
-        }
-
-        try {
-            mStandbyMethod = clazz.getMethod("standby");
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "standby method not found");
-        }
-
-        try {
-            mQuitStandbyMethod = clazz.getMethod("quitStandby");
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "quitStandby method not found");
-        }
-
-        try {
-            mSetScreenRotationMethod = clazz.getMethod("setScreenRotation", int.class);
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "setScreenRotation method not found");
-        }
-
-        try {
-            mGetSeqNumMethod = clazz.getMethod("getSeqNum", int.class);
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "getSeqNum method not found");
-        }
-
-        try {
-            mSendHwcCmdMethod = clazz.getMethod("sendHwcCmd", int.class, int[].class);
-        } catch (NoSuchMethodException e) {
-            Log.d(TAG, "sendHwcCmd method not found");
+            if ("setProperty".equals(name) && params.length == 2
+                    && params[0] == String.class && params[1] == String.class) {
+                mSetPropertyMethod = method;
+                Log.d(TAG, "Found setProperty method");
+            } else if ("screenRefresh".equals(name) && params.length == 2
+                    && params[0] == boolean.class && params[1] == int.class) {
+                mScreenRefreshMethod = method;
+                Log.d(TAG, "Found screenRefresh method");
+            } else if ("sendHwcCmd".equals(name) && params.length == 2
+                    && params[0] == int.class && params[1] == int[].class) {
+                mSendHwcCmdMethod = method;
+                Log.d(TAG, "Found sendHwcCmd method");
+            }
         }
     }
 
@@ -183,22 +163,8 @@ public class EinkManagerHelper {
         }
     }
 
-    /**
-     * 设置屏幕旋转
-     */
-    public boolean setScreenRotation(int rotation) {
-        if (!mAvailable || mSetScreenRotationMethod == null) return false;
-        try {
-            mSetScreenRotationMethod.invoke(mService, rotation);
-            return true;
-        } catch (Exception e) {
-            Log.e(TAG, "setScreenRotation failed: " + e.getMessage());
-            return false;
-        }
-    }
-
     public String getServiceInfo() {
-        if (!mAvailable) return "EinkManager 服务不可用（可能需要系统权限）";
-        return "EinkManager 服务已连接: " + mService.getClass().getName();
+        if (!mAvailable) return "EinkManager 服务不可用: " + mServiceInfo;
+        return "EinkManager 已连接: " + mServiceInfo;
     }
 }

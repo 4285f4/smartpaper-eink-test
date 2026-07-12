@@ -1,0 +1,91 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.eink.test"
+4    android:versionCode="1"
+5    android:versionName="1.0" >
+6
+7    <uses-sdk
+7-->INJECTED
+8        android:minSdkVersion="28"
+8-->INJECTED
+9        android:targetSdkVersion="30" />
+9-->INJECTED
+10
+11    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+11-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:4:5-73
+11-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:4:22-70
+12    <uses-permission android:name="android.permission.READ_SETTINGS" />
+12-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:5:5-72
+12-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:5:22-69
+13    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
+13-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:6:5-80
+13-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:6:22-77
+14
+15    <permission
+15-->[androidx.core:core:1.9.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\7241f257c8a6819728a3f1dfe976f7ce\transformed\core-1.9.0\AndroidManifest.xml:22:5-24:47
+16        android:name="com.eink.test.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+16-->[androidx.core:core:1.9.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\7241f257c8a6819728a3f1dfe976f7ce\transformed\core-1.9.0\AndroidManifest.xml:23:9-81
+17        android:protectionLevel="signature" />
+17-->[androidx.core:core:1.9.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\7241f257c8a6819728a3f1dfe976f7ce\transformed\core-1.9.0\AndroidManifest.xml:24:9-44
+18
+19    <uses-permission android:name="com.eink.test.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" />
+19-->[androidx.core:core:1.9.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\7241f257c8a6819728a3f1dfe976f7ce\transformed\core-1.9.0\AndroidManifest.xml:26:5-97
+19-->[androidx.core:core:1.9.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\7241f257c8a6819728a3f1dfe976f7ce\transformed\core-1.9.0\AndroidManifest.xml:26:22-94
+20
+21    <application
+21-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:8:5-23:19
+22        android:allowBackup="true"
+22-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:9:9-35
+23        android:appComponentFactory="androidx.core.app.CoreComponentFactory"
+23-->[androidx.core:core:1.9.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\7241f257c8a6819728a3f1dfe976f7ce\transformed\core-1.9.0\AndroidManifest.xml:28:18-86
+24        android:debuggable="true"
+25        android:extractNativeLibs="false"
+25-->INJECTED
+26        android:label="EinkTest"
+26-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:10:9-33
+27        android:supportsRtl="true"
+27-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:11:9-35
+28        android:theme="@style/Theme.AppCompat.Light.NoActionBar" >
+28-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:12:9-65
+29        <activity
+29-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:14:9-21:20
+30            android:name="com.eink.test.MainActivity"
+30-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:15:13-41
+31            android:exported="true" >
+31-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:16:13-36
+32            <intent-filter>
+32-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:17:13-20:29
+33                <action android:name="android.intent.action.MAIN" />
+33-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:18:17-69
+33-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:18:25-66
+34
+35                <category android:name="android.intent.category.LAUNCHER" />
+35-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:19:17-77
+35-->D:\workspace\Android\eink-test\app\src\main\AndroidManifest.xml:19:27-74
+36            </intent-filter>
+37        </activity>
+38
+39        <provider
+39-->[androidx.emoji2:emoji2:1.2.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\9ba3f3f78bc75eb84e4e9a4984d4641c\transformed\emoji2-1.2.0\AndroidManifest.xml:24:9-32:20
+40            android:name="androidx.startup.InitializationProvider"
+40-->[androidx.emoji2:emoji2:1.2.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\9ba3f3f78bc75eb84e4e9a4984d4641c\transformed\emoji2-1.2.0\AndroidManifest.xml:25:13-67
+41            android:authorities="com.eink.test.androidx-startup"
+41-->[androidx.emoji2:emoji2:1.2.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\9ba3f3f78bc75eb84e4e9a4984d4641c\transformed\emoji2-1.2.0\AndroidManifest.xml:26:13-68
+42            android:exported="false" >
+42-->[androidx.emoji2:emoji2:1.2.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\9ba3f3f78bc75eb84e4e9a4984d4641c\transformed\emoji2-1.2.0\AndroidManifest.xml:27:13-37
+43            <meta-data
+43-->[androidx.emoji2:emoji2:1.2.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\9ba3f3f78bc75eb84e4e9a4984d4641c\transformed\emoji2-1.2.0\AndroidManifest.xml:29:13-31:52
+44                android:name="androidx.emoji2.text.EmojiCompatInitializer"
+44-->[androidx.emoji2:emoji2:1.2.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\9ba3f3f78bc75eb84e4e9a4984d4641c\transformed\emoji2-1.2.0\AndroidManifest.xml:30:17-75
+45                android:value="androidx.startup" />
+45-->[androidx.emoji2:emoji2:1.2.0] C:\Users\onehero\.gradle\caches\9.4.1\transforms\9ba3f3f78bc75eb84e4e9a4984d4641c\transformed\emoji2-1.2.0\AndroidManifest.xml:31:17-49
+46            <meta-data
+46-->[androidx.lifecycle:lifecycle-process:2.4.1] C:\Users\onehero\.gradle\caches\9.4.1\transforms\c10ac40773446cf1dfb21c8c61c7c71b\transformed\lifecycle-process-2.4.1\AndroidManifest.xml:31:13-33:52
+47                android:name="androidx.lifecycle.ProcessLifecycleInitializer"
+47-->[androidx.lifecycle:lifecycle-process:2.4.1] C:\Users\onehero\.gradle\caches\9.4.1\transforms\c10ac40773446cf1dfb21c8c61c7c71b\transformed\lifecycle-process-2.4.1\AndroidManifest.xml:32:17-78
+48                android:value="androidx.startup" />
+48-->[androidx.lifecycle:lifecycle-process:2.4.1] C:\Users\onehero\.gradle\caches\9.4.1\transforms\c10ac40773446cf1dfb21c8c61c7c71b\transformed\lifecycle-process-2.4.1\AndroidManifest.xml:33:17-49
+49        </provider>
+50    </application>
+51
+52</manifest>
